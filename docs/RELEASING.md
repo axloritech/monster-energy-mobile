@@ -98,11 +98,11 @@ No APK upload to Actions Artifacts, Vercel, storage buckets or any alternative d
 
 ## Release URL and installation
 
-After creating the repository, the releases page is:
+The public repository’s releases page is:
 
-`https://github.com/<OWNER>/<REPOSITORY>/releases`
+`https://github.com/axloritech/monster-energy-mobile/releases`
 
-A known tag's page is `/releases/tag/v1.0.0`. The real URL cannot be confirmed until the repository exists. Use a public repository if unauthenticated downloads are required. See README customer installation instructions; no build/developer workflow is needed by users.
+After a successful first release, its tag page will be `/releases/tag/v1.0.0`. The repository is public, allowing unauthenticated APK downloads once a release is published. No official APK has been published yet. See README customer installation instructions; no build/developer workflow is needed by users.
 
 ## iOS
 

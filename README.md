@@ -2,7 +2,11 @@
 
 A complete, offline-first **React Native / Expo / TypeScript** shopping demo for Android and iOS. Not a website, PWA, WebView or Next.js application. Product photography and fonts are bundled; no API keys, backend, network access or payment provider are needed for shopping.
 
-**APK distribution: GitHub Releases only.** This repository must be created and pushed before a release URL exists. Once created, the destination is `https://github.com/<OWNER>/<REPOSITORY>/releases` (replace both placeholders). No Actions artifact downloads, Expo Go installation or development commands are required for customers.
+**Source repository:** https://github.com/axloritech/monster-energy-mobile
+
+**APK distribution: GitHub Releases only:** https://github.com/axloritech/monster-energy-mobile/releases
+
+The first official APK is pending persistent signing-key setup and a successful tagged release build. No Actions artifact downloads, Expo Go installation or development commands are required for customers.
 
 > Independent, unofficial concept. Monster Energy trademarks belong to their owners. Supplied photographs are included as provided; obtain permission before public/commercial distribution. Prices, pack sizes, descriptions and availability are demo data, not a live product catalogue. No money is charged, nothing is shipped.
 
@@ -29,11 +33,11 @@ A complete, offline-first **React Native / Expo / TypeScript** shopping demo for
 
 ## 1. Clone and install
 
-After creating/pushing the repository:
+Clone the public source repository:
 
 ```bash
-git clone https://github.com/<OWNER>/<REPOSITORY>.git
-cd <REPOSITORY>
+git clone https://github.com/axloritech/monster-energy-mobile.git
+cd monster-energy-mobile
 npm ci
 ```
 
@@ -63,15 +67,15 @@ npm run validate
 
 Tests exercise the real React Native screen components with mocked native platform modules, plus cart, search, persistence and currency invariants. They are not physical-device E2E tests. See [validation record](docs/VALIDATION.md) for what was actually verified in the delivery environment.
 
-## 4. Create the new GitHub repository
+## 4. GitHub repository setup
 
-Create an **empty repository** in your GitHub account. Do not initialize it with another README. Then, from this project directory:
+The public repository is **axloritech/monster-energy-mobile**. If setting up a separate fork or new repository from the source archive, create an **empty repository** without another README and substitute your own URL below. From this project directory:
 
 ```bash
 git init -b main
 git add .
 git commit -m "Initial native Monster Energy app"
-git remote add origin https://github.com/<OWNER>/<REPOSITORY>.git
+git remote add origin https://github.com/axloritech/monster-energy-mobile.git
 git push -u origin main
 ```
 
