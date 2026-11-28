@@ -1,0 +1,24 @@
+
+> monster-energy-mobile@1.0.0 validate
+> npm run typecheck && npm test && node scripts/validate-release.cjs
+
+
+> monster-energy-mobile@1.0.0 typecheck
+> tsc --noEmit
+
+
+> monster-energy-mobile@1.0.0 test
+> jest --runInBand
+
+PASS __tests__/navigation.test.tsx (24.363 s)
+PASS __tests__/screens.test.tsx
+PASS __tests__/persistence.test.tsx
+PASS __tests__/cart.test.ts
+PASS __tests__/release.test.ts
+
+Test Suites: 5 passed, 5 total
+Tests:       53 passed, 53 total
+Snapshots:   0 total
+Time:        27.768 s
+Ran all test suites.
+Validated Monster Energy v1.0.0; Android versionCode 1000000.

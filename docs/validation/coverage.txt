@@ -1,0 +1,27 @@
+
+> monster-energy-mobile@1.0.0 test
+> jest --runInBand --coverage --coverageReporters=text --coverageReporters=json-summary
+
+PASS __tests__/navigation.test.tsx
+PASS __tests__/screens.test.tsx
+PASS __tests__/persistence.test.tsx
+PASS __tests__/cart.test.ts
+PASS __tests__/release.test.ts
+-------------------|---------|----------|---------|---------|-------------------
+File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s 
+-------------------|---------|----------|---------|---------|-------------------
+All files          |   98.33 |    90.12 |     100 |     100 |                   
+ data              |     100 |      100 |     100 |     100 |                   
+  products.ts      |     100 |      100 |     100 |     100 |                   
+ state             |   98.18 |    89.33 |     100 |     100 |                   
+  CartProvider.tsx |   95.91 |    77.27 |     100 |     100 | 28-43,75          
+  cart.ts          |     100 |    94.33 |     100 |     100 | 10,38,55          
+ utils             |     100 |      100 |     100 |     100 |                   
+  money.ts         |     100 |      100 |     100 |     100 |                   
+-------------------|---------|----------|---------|---------|-------------------
+
+Test Suites: 5 passed, 5 total
+Tests:       53 passed, 53 total
+Snapshots:   0 total
+Time:        5.692 s, estimated 28 s
+Ran all test suites.

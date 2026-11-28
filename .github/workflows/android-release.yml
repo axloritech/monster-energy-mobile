@@ -1,0 +1,171 @@
+name: Android release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing, unreleased version tag (for example v1.0.0)'
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: android-release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, verify and publish standalone APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      CI: '1'
+      EXPO_NO_TELEMETRY: '1'
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Validate requested tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          PUSHED_TAG: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          TAG="$PUSHED_TAG"
+          if [[ "$EVENT_NAME" == 'workflow_dispatch' ]]; then TAG="$INPUT_TAG"; fi
+          [[ "$TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo 'Expected a canonical vMAJOR.MINOR.PATCH tag'; exit 1; }
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.tag.outputs.tag }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check tag and refuse to overwrite an existing release
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "$RELEASE_TAG^{commit}")"
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 10000 --json tagName,isDraft > "$RUNNER_TEMP/releases.json"
+          node scripts/check-release-history.cjs "$RUNNER_TEMP/releases.json"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20.20.0'
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install Android build tools
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check types, native component tests, and version
+        id: version
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: npm run validate
+
+      - name: Generate Android native project
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Restore persistent release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/monster-release.jks
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64" || { echo 'Configure the four Android signing secrets. See docs/RELEASING.md.'; exit 1; }
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
+          chmod 600 "$ANDROID_KEYSTORE_PATH"
+          node scripts/configure-signing.cjs
+
+      - name: Assemble signed standalone release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/monster-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --no-daemon --max-workers=2 \
+            -PreactNativeArchitectures=arm64-v8a,armeabi-v7a \
+            '-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g' \
+            -Dorg.gradle.parallel=false
+
+      - name: Verify signature, app identity, version and bundled JavaScript
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -F "name='com.monsterenergydemo.shop'" "$RUNNER_TEMP/badging.txt"
+          grep -F "versionCode='$VERSION_CODE'" "$RUNNER_TEMP/badging.txt"
+          grep -F "versionName='$VERSION'" "$RUNNER_TEMP/badging.txt"
+          unzip -l "$APK" | grep 'assets/index.android.bundle'
+          mkdir -p release
+          cp "$APK" "release/Monster-Energy-$RELEASE_TAG.apk"
+          (cd release && sha256sum "Monster-Energy-$RELEASE_TAG.apk" > SHA256SUMS.txt)
+          node scripts/release-notes.cjs > release/NOTES.md
+
+      # Create a private draft only AFTER all build and verification checks pass.
+      # Publish only after GitHub confirms the complete APK is attached.
+      - name: Create new draft release (never replace a release)
+        id: draft
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release create "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --draft --title "Monster Energy $RELEASE_TAG" --notes-file release/NOTES.md
+          echo 'created=true' >> "$GITHUB_OUTPUT"
+
+      - name: Attach and verify release assets
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh release upload "$RELEASE_TAG" "release/Monster-Energy-$RELEASE_TAG.apk" release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/assets.json"
+          node -e 'const fs=require("fs"); const name=`Monster-Energy-${process.env.RELEASE_TAG}.apk`; const {assets}=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/assets.json")); if(!assets.some(a=>a.name===name&&a.size===fs.statSync("release/"+name).size&&a.size>0)) throw Error("Uploaded APK missing or wrong size")'
+
+      - name: Publish complete release
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+
+      - name: Remove our draft if publishing failed
+        if: failure() && steps.draft.outputs.created == 'true'
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          DRAFT=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft')
+          if [[ "$DRAFT" == 'true' ]]; then gh release delete "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --yes; fi
+
+      - name: Delete ephemeral signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/monster-release.jks"

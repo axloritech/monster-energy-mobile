@@ -1,0 +1,16 @@
+node_modules/
+.expo/
+.cache/
+android/
+ios/
+dist/
+coverage/
+*.jks
+*.keystore
+!assets/**
+.env*
+!.env.example
+.local-signing/
+*.apk
+*.aab
+.DS_Store
