@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/axloritech/monster-energy-mobile",
+  "visibility": "public",
+  "verified_main_commit": "9c67e7b64a7a1162a7a662e03e7374322637b3b4",
+  "workflow_verified": true,
+  "registered_workflows": [
+    {
+      "name": "Android release",
+      "path": ".github/workflows/android-release.yml",
+      "state": "active"
+    }
+  ],
+  "published_release_count": 0,
+  "missing_release_signing_secret_names": [
+    "ANDROID_KEYSTORE_BASE64",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD"
+  ]
+}

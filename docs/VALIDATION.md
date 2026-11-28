@@ -25,7 +25,7 @@
 | Install/run on physical Android or emulator | **NOT RUN** |
 | GitHub Actions execution on a real repository | **NOT RUN**, no repository/access configured |
 | Real GitHub Release creation and APK attachment | **NOT RUN**, no repository/access configured |
-| Public GitHub Releases download URL | **NOT AVAILABLE**, repository identity not yet known |
+| GitHub Releases destination | **CONFIRMED:** https://github.com/axloritech/monster-energy-mobile/releases — no APK release published yet |
 
 The application and release automation source are complete; **official distribution is not yet completed**. No claim is made that the APK has been installed on a device or published to GitHub.
 
@@ -79,11 +79,17 @@ No payments, payment credentials, personal delivery information, backend, analyt
 
 ## Still required for official distribution
 
-1. Create the user's new GitHub repository and push this source.
+1. **DONE in follow-up:** created the public repository https://github.com/axloritech/monster-energy-mobile and pushed the complete source to `main`.
 2. Create and securely back up a persistent release signing key; configure the four repository signing secrets.
 3. Confirm the public application ID, authorized product imagery and final logo/icon before release.
 4. Push `v1.0.0`; wait for the real GitHub build and publish job to succeed.
 5. Confirm the APK appears under Release **Assets** and test downloading/installing it on a compatible physical Android device.
 6. Complete [the device QA checklist](DEVICE-TEST-CHECKLIST.md), including offline launch and upgrades.
 
-GitHub app integration is unsupported in this session. No repository, remote tag, GitHub Release or public release URL was created. See [RELEASING.md](RELEASING.md) for the exact one-time setup and publishing procedure.
+## Follow-up: source pushed to GitHub
+
+Using the owner-authorized temporary GitHub credential, the public repository **axloritech/monster-energy-mobile** was created and the source was successfully pushed to `main`. The remote commit and exact workflow contents were verified through the GitHub API. GitHub recognizes **Android release** as an **active** workflow. See [source verification](validation/github-source-push.json).
+
+No version tag was pushed and no GitHub Release was created. The four required repository signing secrets are not yet configured; the first official release remains pending. The PAT was used only for repository creation, source upload and verification, not committed into source or a remote URL, and its temporary local credential file was removed after the operation. Revoke that shared PAT immediately. Future release builds use GitHub’s automatically provided GITHUB_TOKEN, not that PAT.
+
+See [RELEASING.md](RELEASING.md) for the exact signing setup and publishing procedure.
